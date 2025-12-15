@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chris Hemsworth Workout and Nutrition Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-gray-100">
+    <div id="app"></div>
+
+    <script>
+        const storage = {
+            get: (key) => {
+                const value = localStorage.getItem(key);
+                return value ? { value } : null;
+            },
+            set: (key, value) => {
+                localStorage.setItem(key, value);
+            }
+        };
+
+        const MEAL_PLANS = {
+            lowCarb: {
+                name: 'Plan A - Low Carb',
+                days: ['push', 'pull', 'shoulders'],
+                preMeal1: [
+                    '½ lime',
+                    '1 tsp EAA in water',
+                    '1 tbsp ACV in water',
+                    '10 oz water',
+                    'Probiotic – 2 caps',
+                    'Sauerkraut – 2 tbsp',
+                    'Garlic pill – 1'
+                ],
+                postMeal1: [
+                    'Omega-3: 2 softgels',
+                    'Vitamin D3: 1 softgel (2000 IU)',
+                    'Glutathione: 1 cap (500mg)'
+                ],
+                meals: [
+                    {
+                        name: 'Meal 1',
+                        items: ['Egg whites: 10 oz', 'Chicken breast: 6 oz', 'Cheddar: 1.5 oz', 'Cucumber: ½ + lime']
+                    },
+                    {
+                        name: 'Meal 2',
+                        items: ['4 whole eggs (280°F - 13 min)', '2 egg-white wraps', 'Sauerkraut: 2 tbsp', 'Avocado: ½']
+                    },
+                    {
+                        name: 'Meal 3',
+                        items: ['Ground beef (90/10): 6 oz', 'Chicken breast: 6 oz', 'Cauliflower rice: 1.5 cups', 'Lettuce: 1 handful', 'Avocado: ½', 'Sauerkraut: 2 tbsp', 'Omega-3: 1 softgel']
+                    },
+                    {
+                        name: 'Meal 4',
+                        items: ['Greek yogurt (2%): 8 oz', 'Cottage cheese: ½ cup', 'Protein isolate: ½ scoop', 'Cashews: 20', 'Egg-white wraps: 2', 'Cinnamon']
+                    },
+                    {
+                        name: 'Meal 5',
+                        items: ['Egg whites: 10 oz', 'Chicken breast: 6 oz', 'Cheddar: 1 slice', 'Cucumber: ½']
+                    }
+                ],
+                beforeBed: [
+                    'Magnesium glycinate: 400 mg',
+                    'Black seed oil: 1 capsule',
+                    'L-theanine: 200 mg',
+                    'Lime + EAA + ACV drink'
+                ]
+            },
+            moderateCarb: {
+                name: 'Plan B - Moderate Carb',
+                days: ['legs', 'posterior'],
+                preMeal1: [
+                    '½ lime',
+                    '1 tsp EAA in water',
+                    '1 tbsp ACV in water',
+                    '10 oz water',
+                    'Probiotic – 2 caps',
+                    'Sauerkraut – 2 tbsp',
+                    'Garlic pill – 1'
+                ],
+                postMeal1: [
+                    'Omega-3: 2 softgels',
+                    'Vitamin D3: 1 softgel (2000 IU)',
+                    'Glutathione: 1 cap (500mg)'
+                ],
+                meals: [
+                    {
+                        name: 'Meal 1',
+                        items: ['Egg whites: 10 oz', 'Chicken breast: 4 oz', 'Cheddar: 1 slice', 'Cucumber: ½']
+                    },
+                    {
+                        name: 'Meal 2',
+                        items: ['3 whole eggs (280°F - 13 min)', 'Sweet potato: 6 oz (390°F - 40 min)', '2 rice cakes', 'Sauerkraut: 2 tbsp', 'Avocado: ½']
+                    },
+                    {
+                        name: 'Meal 3',
+                        items: ['Oats: 50g dry', 'Whey isolate: 1 scoop', 'Blueberries: ½ cup', 'Cashews: 15', 'Chicken breast: 6 oz', 'Cinnamon']
+                    },
+                    {
+                        name: 'Meal 4',
+                        items: ['Greek yogurt (2%): 8 oz', 'Cottage cheese: ½ cup', 'Protein isolate: ½ scoop', 'Cashews: 20', 'Egg-white wraps: 2', 'Cinnamon', '½ banana OR ½ cup berries']
+                    },
+                    {
+                        name: 'Meal 5',
+                        items: ['Egg whites: 10 oz', 'Chicken breast: 4 oz', 'Cheddar: 1 slice', 'Cucumber: ½']
+                    }
+                ],
+                beforeBed: [
+                    'Magnesium glycinate: 400 mg',
+                    'Black seed oil: 1 capsule',
+                    'L-theanine: 200 mg',
+                    'Lime + EAA + ACV drink'
+                ]
+            }
+        };
+
+        const DEFAULT_WORKOUT_PLAN = {
+            push: {
+                name: 'Day 1 - Push',
+                exercises: [
+                    { name: 'Incline Barbell Bench Press', sets: 4, reps: '6-8' },
+                    { name: 'Flat Dumbbell Bench Press', sets: 3, reps: '8-10' },
+                    { name: 'Seated DB Shoulder Press', sets: 4, reps: '8-10' },
+                    { name: 'Cable or Machine Chest Fly', sets: 3, reps: '12-15' },
+                    { name: 'Dumbbell Lateral Raise', sets: 4, reps: '12-15' },
+                    { name: 'Tricep Rope Pushdown', sets: 3, reps: '10-12' },
+                    { name: 'Overhead DB Tricep Extension', sets: 3, reps: '12-15' },
+                    { name: 'Core: Cable Woodchoppers', sets: 3, reps: '12 each side' }
+                ]
+            },
+            pull: {
+                name: 'Day 2 - Pull',
+                exercises: [
+                    { name: 'Lat Pulldown / Assisted Pull-Up', sets: 4, reps: '8-10' },
+                    { name: 'Chest-Supported Seated Row', sets: 4, reps: '8-10' },
+                    { name: 'Cable Row (Neutral or Wide Grip)', sets: 3, reps: '10-12' },
+                    { name: 'Reverse Fly (Cable or Machine)', sets: 3, reps: '12-15' },
+                    { name: 'Incline DB Curls', sets: 3, reps: '10-12' },
+                    { name: 'Hammer Curls', sets: 3, reps: '10-12' },
+                    { name: 'Back Extensions', sets: 3, reps: '12-15' },
+                    { name: 'Core: Hanging Knee Raise', sets: 3, reps: '10-12' }
+                ]
+            },
+            legs: {
+                name: 'Day 3 - Legs',
+                exercises: [
+                    { name: 'Hack Squat', sets: 4, reps: '8-10' },
+                    { name: 'Leg Press', sets: 4, reps: '12-15' },
+                    { name: 'Bulgarian Split Squats', sets: 3, reps: '8-10 each' },
+                    { name: 'Leg Extensions', sets: 3, reps: '12-15' },
+                    { name: 'Seated Calf Raise', sets: 4, reps: '12-15' },
+                    { name: 'Standing Calf Raise', sets: 3, reps: '15-20' },
+                    { name: 'Planks', sets: 3, reps: '45-60 sec' },
+                    { name: 'Dead Bugs', sets: 3, reps: '20' }
+                ]
+            },
+            shoulders: {
+                name: 'Day 4 - Shoulders & Arms',
+                exercises: [
+                    { name: 'DB Shoulder Press', sets: 3, reps: '8-10' },
+                    { name: 'Cable Lateral Raise (Single Arm)', sets: 4, reps: '12-15' },
+                    { name: 'Rear Delt Cable Fly', sets: 3, reps: '12-15' },
+                    { name: 'Barbell or EZ-Bar Curl', sets: 3, reps: '8-10' },
+                    { name: 'Concentration Curl', sets: 3, reps: '10-12' },
+                    { name: 'Cable Tricep Pushdown', sets: 3, reps: '10-12' },
+                    { name: 'Dips (Machine or Bodyweight)', sets: 3, reps: '8-12' },
+                    { name: 'Core: Cable Crunch', sets: 3, reps: '12-15' }
+                ]
+            },
+            posterior: {
+                name: 'Day 5 - Posterior Chain',
+                exercises: [
+                    { name: 'DB Romanian Deadlift', sets: 4, reps: '8-10' },
+                    { name: 'Seated Row (Close Grip)', sets: 3, reps: '10-12' },
+                    { name: 'Wide-Grip Lat Pulldown', sets: 3, reps: '10-12' },
+                    { name: 'Straight-Arm Pulldown', sets: 3, reps: '12-15' },
+                    { name: 'Glute-Ham Raise or Hamstring Curl', sets: 3, reps: '10-12' },
+                    { name: 'Back Extension', sets: 3, reps: '12-15' },
+                    { name: 'Calves (Any Machine)', sets: 3, reps: '12-15' },
+                    { name: 'Core: Weighted Plank', sets: 3, reps: '30-45 sec' }
+                ]
+            }
+        };
+
+        let state = {
+            selectedDay: 'push',
+            currentWeek: 1,
+            actualCurrentWeek: 1,
+            workoutData: {},
+            workoutPlan: JSON.parse(JSON.stringify(DEFAULT_WORKOUT_PLAN)),
+            expandedExercise: null,
+            editMode: false,
+            currentProfile: '',
+            view: 'loading',
+            showMeals: false
+        };
+
+        function init() {
+            const profile = storage.get('current-profile');
+            
+            if (!profile || !profile.value) {
+                state.view = 'create-profile';
+                render();
+                return;
+            }
+            
+            state.currentProfile = profile.value;
+            loadProfile(profile.value);
+            state.view = 'main';
+            render();
+        }
+
+        function createProfile() {
+            const input = document.getElementById('profile-name-input');
+            if (!input || !input.value.trim()) return;
+            
+            storage.set('current-profile', input.value);
+            state.currentProfile = input.value;
+            
+            // Pre-load Cap's weights if this is Cap's profile
+            if (input.value.toLowerCase() === 'cap') {
+                preloadCapWeights();
+            }
+            
+            loadProfile(input.value);
+            state.view = 'main';
+            render();
+        }
+
+        function preloadCapWeights() {
+            const capWeights = {
+                // Day 1 - Push
+                'week1-push-Incline Barbell Bench Press-set0': '135',
+                'week1-push-Incline Barbell Bench Press-set1': '135',
+                'week1-push-Incline Barbell Bench Press-set2': '155',
+                'week1-push-Incline Barbell Bench Press-set3': '155',
+                'week1-push-Flat Dumbbell Bench Press-set0': '70',
+                'week1-push-Flat Dumbbell Bench Press-set1': '70',
+                'week1-push-Flat Dumbbell Bench Press-set2': '70',
+                'week1-push-Seated DB Shoulder Press-set0': '180',
+                'week1-push-Seated DB Shoulder Press-set1': '180',
+                'week1-push-Seated DB Shoulder Press-set2': '180',
+                'week1-push-Seated DB Shoulder Press-set3': '180',
+                
+                // Day 2 - Pull
+                'week1-pull-Lat Pulldown / Assisted Pull-Up-set0': '150',
+                'week1-pull-Lat Pulldown / Assisted Pull-Up-set1': '150',
+                'week1-pull-Lat Pulldown / Assisted Pull-Up-set2': '180',
+                'week1-pull-Lat Pulldown / Assisted Pull-Up-set3': '150',
+                'week1-pull-Chest-Supported Seated Row-set0': '90',
+                'week1-pull-Chest-Supported Seated Row-set1': '140',
+                'week1-pull-Chest-Supported Seated Row-set2': '110',
+                'week1-pull-Chest-Supported Seated Row-set3': '110',
+                'week1-pull-Cable Row (Neutral or Wide Grip)-set0': '140',
+                'week1-pull-Cable Row (Neutral or Wide Grip)-set1': '140',
+                'week1-pull-Cable Row (Neutral or Wide Grip)-set2': '130',
+                'week1-pull-Reverse Fly (Cable or Machine)-set0': '120',
+                'week1-pull-Reverse Fly (Cable or Machine)-set1': '120',
+                'week1-pull-Reverse Fly (Cable or Machine)-set2': '135',
+                'week1-pull-Incline DB Curls-set0': '35',
+                'week1-pull-Incline DB Curls-set1': '30',
+                'week1-pull-Incline DB Curls-set2': '30',
+                'week1-pull-Hammer Curls-set0': '25',
+                'week1-pull-Hammer Curls-set1': '25',
+                'week1-pull-Hammer Curls-set2': '25',
+                'week1-pull-Core: Hanging Knee Raise-set0': '12',
+                'week1-pull-Core: Hanging Knee Raise-set1': '15',
+                'week1-pull-Core: Hanging Knee Raise-set2': '15',
+                
+                // Day 3 - Legs
+                'week1-legs-Hack Squat-set0': '180',
+                'week1-legs-Hack Squat-set1': '270',
+                'week1-legs-Hack Squat-set2': '360',
+                'week1-legs-Hack Squat-set3': '450',
+                'week1-legs-Leg Press-set0': '270',
+                'week1-legs-Leg Press-set1': '320',
+                'week1-legs-Leg Press-set2': '360',
+                'week1-legs-Leg Press-set3': '410',
+                'week1-legs-Bulgarian Split Squats-set0': '90',
+                'week1-legs-Bulgarian Split Squats-set1': '90',
+                'week1-legs-Bulgarian Split Squats-set2': '90',
+                'week1-legs-Leg Extensions-set0': '160',
+                'week1-legs-Leg Extensions-set1': '175',
+                'week1-legs-Leg Extensions-set2': '175',
+                'week1-legs-Seated Calf Raise-set0': '180',
+                'week1-legs-Seated Calf Raise-set1': '180',
+                'week1-legs-Seated Calf Raise-set2': '180',
+                'week1-legs-Seated Calf Raise-set3': '180',
+                'week1-legs-Standing Calf Raise-set0': '130',
+                'week1-legs-Standing Calf Raise-set1': '150',
+                'week1-legs-Standing Calf Raise-set2': '150',
+                
+                // Day 4 - Shoulders & Arms
+                'week1-shoulders-DB Shoulder Press-set0': '65',
+                'week1-shoulders-DB Shoulder Press-set1': '75',
+                'week1-shoulders-DB Shoulder Press-set2': '75',
+                'week1-shoulders-Cable Lateral Raise (Single Arm)-set0': '13',
+                'week1-shoulders-Cable Lateral Raise (Single Arm)-set1': '13',
+                'week1-shoulders-Cable Lateral Raise (Single Arm)-set2': '13',
+                'week1-shoulders-Cable Lateral Raise (Single Arm)-set3': '13',
+                'week1-shoulders-Rear Delt Cable Fly-set0': '20',
+                'week1-shoulders-Rear Delt Cable Fly-set1': '20',
+                'week1-shoulders-Rear Delt Cable Fly-set2': '20',
+                'week1-shoulders-Barbell or EZ-Bar Curl-set0': '60',
+                'week1-shoulders-Barbell or EZ-Bar Curl-set1': '70',
+                'week1-shoulders-Barbell or EZ-Bar Curl-set2': '80',
+                'week1-shoulders-Concentration Curl-set0': '30',
+                'week1-shoulders-Concentration Curl-set1': '30',
+                'week1-shoulders-Concentration Curl-set2': '30',
+                'week1-shoulders-Cable Tricep Pushdown-set0': '80',
+                'week1-shoulders-Cable Tricep Pushdown-set1': '110',
+                'week1-shoulders-Cable Tricep Pushdown-set2': '110',
+                'week1-shoulders-Dips (Machine or Bodyweight)-set0': '12',
+                'week1-shoulders-Dips (Machine or Bodyweight)-set1': '12',
+                'week1-shoulders-Dips (Machine or Bodyweight)-set2': '12',
+                'week1-shoulders-Core: Cable Crunch-set0': '140',
+                'week1-shoulders-Core: Cable Crunch-set1': '155',
+                'week1-shoulders-Core: Cable Crunch-set2': '170',
+                
+                // Day 5 - Posterior Chain
+                'week1-posterior-DB Romanian Deadlift-set0': '50',
+                'week1-posterior-DB Romanian Deadlift-set1': '60',
+                'week1-posterior-DB Romanian Deadlift-set2': '70',
+                'week1-posterior-DB Romanian Deadlift-set3': '80',
+                'week1-posterior-Seated Row (Close Grip)-set0': '150',
+                'week1-posterior-Seated Row (Close Grip)-set1': '150',
+                'week1-posterior-Seated Row (Close Grip)-set2': '150',
+                'week1-posterior-Wide-Grip Lat Pulldown-set0': '105',
+                'week1-posterior-Wide-Grip Lat Pulldown-set1': '115',
+                'week1-posterior-Wide-Grip Lat Pulldown-set2': '125',
+                'week1-posterior-Straight-Arm Pulldown-set0': '140',
+                'week1-posterior-Straight-Arm Pulldown-set1': '125',
+                'week1-posterior-Straight-Arm Pulldown-set2': '125',
+                'week1-posterior-Glute-Ham Raise or Hamstring Curl-set0': '75',
+                'week1-posterior-Glute-Ham Raise or Hamstring Curl-set1': '75',
+                'week1-posterior-Glute-Ham Raise or Hamstring Curl-set2': '75',
+                'week1-posterior-Calves (Any Machine)-set0': '250',
+                'week1-posterior-Calves (Any Machine)-set1': '250',
+                'week1-posterior-Calves (Any Machine)-set2': '250',
+                'week1-posterior-Core: Weighted Plank-set0': '45',
+                'week1-posterior-Core: Weighted Plank-set1': '45',
+                'week1-posterior-Core: Weighted Plank-set2': '90'
+            };
+            
+            storage.set('Cap-data', JSON.stringify(capWeights));
+        }
+
+        function changeProfile() {
+            const newName = prompt('Enter your profile name:');
+            if (!newName || !newName.trim()) return;
+            
+            storage.set('current-profile', newName);
+            state.currentProfile = newName;
+            loadProfile(newName);
+            render();
+        }
+
+        function loadProfile(name) {
+            const week = storage.get(`${name}-week`);
+            const data = storage.get(`${name}-data`);
+            const plan = storage.get(`${name}-plan`);
+            
+            if (week && week.value) {
+                const w = parseInt(week.value);
+                state.currentWeek = w;
+                state.actualCurrentWeek = w;
+            } else {
+                state.currentWeek = 1;
+                state.actualCurrentWeek = 1;
+            }
+            
+            state.workoutData = data && data.value ? JSON.parse(data.value) : {};
+            state.workoutPlan = plan && plan.value ? JSON.parse(plan.value) : JSON.parse(JSON.stringify(DEFAULT_WORKOUT_PLAN));
+        }
+
+        function saveData() {
+            if (!state.currentProfile) return;
+            storage.set(`${state.currentProfile}-week`, state.actualCurrentWeek.toString());
+            storage.set(`${state.currentProfile}-data`, JSON.stringify(state.workoutData));
+            storage.set(`${state.currentProfile}-plan`, JSON.stringify(state.workoutPlan));
+        }
+
+        function updateWeight(exerciseName, setIndex, weight) {
+            const key = `week${state.currentWeek}-${state.selectedDay}-${exerciseName}-set${setIndex}`;
+            state.workoutData[key] = weight;
+        }
+
+        function updateReps(exerciseName, setIndex, reps) {
+            const key = `week${state.currentWeek}-${state.selectedDay}-${exerciseName}-set${setIndex}-reps`;
+            state.workoutData[key] = reps;
+        }
+
+        function getWeight(exerciseName, setIndex, week = state.currentWeek) {
+            const key = `week${week}-${state.selectedDay}-${exerciseName}-set${setIndex}`;
+            return state.workoutData[key] || '';
+        }
+
+        function getReps(exerciseName, setIndex, week = state.currentWeek) {
+            const key = `week${week}-${state.selectedDay}-${exerciseName}-set${setIndex}-reps`;
+            return state.workoutData[key] || '';
+        }
+
+        function nextWeek() {
+            const newWeek = state.currentWeek + 1;
+            state.currentWeek = newWeek;
+            if (newWeek > state.actualCurrentWeek) {
+                state.actualCurrentWeek = newWeek;
+            }
+            saveData();
+            render();
+        }
+
+        function previousWeek() {
+            if (state.currentWeek > 1) {
+                state.currentWeek--;
+                render();
+            }
+        }
+
+        function jumpToCurrentWeek() {
+            state.currentWeek = state.actualCurrentWeek;
+            render();
+        }
+
+        function exportData() {
+            if (!state.currentProfile) return;
+            
+            // Build CSV content
+            let csv = 'Week,Day,Exercise,Set,Weight,Reps\n';
+            
+            // Collect all unique workout entries
+            const workoutEntries = {};
+            for (let key in state.workoutData) {
+                const match = key.match(/week(\d+)-(\w+)-(.+)-set(\d+)(-reps)?$/);
+                if (match) {
+                    const week = match[1];
+                    const day = match[2];
+                    const exercise = match[3];
+                    const set = parseInt(match[4]) + 1;
+                    const isReps = match[5] === '-reps';
+                    const entryKey = `${week}-${day}-${exercise}-${set}`;
+                    
+                    if (!workoutEntries[entryKey]) {
+                        workoutEntries[entryKey] = { week, day, exercise, set, weight: '', reps: '' };
+                    }
+                    
+                    if (isReps) {
+                        workoutEntries[entryKey].reps = state.workoutData[key];
+                    } else {
+                        workoutEntries[entryKey].weight = state.workoutData[key];
+                    }
+                }
+            }
+            
+            // Build CSV rows
+            for (let key in workoutEntries) {
+                const entry = workoutEntries[key];
+                csv += `${entry.week},${entry.day},${entry.exercise},${entry.set},${entry.weight},${entry.reps}\n`;
+            }
+            
+            // Create download
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${state.currentProfile}-workout-data.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        function getCurrentMealPlan() {
+            // Determine which meal plan based on current workout day
+            if (MEAL_PLANS.moderateCarb.days.includes(state.selectedDay)) {
+                return MEAL_PLANS.moderateCarb;
+            }
+            return MEAL_PLANS.lowCarb;
+        }
+
+        function addExercise() {
+            const name = document.getElementById('new-exercise-name').value;
+            const sets = parseInt(document.getElementById('new-exercise-sets').value);
+            const reps = document.getElementById('new-exercise-reps').value;
+            
+            if (!name.trim()) return;
+            
+            state.workoutPlan[state.selectedDay].exercises.push({ name, sets, reps });
+            state.view = 'main';
+            saveData();
+            render();
+        }
+
+        function deleteExercise(idx) {
+            state.workoutPlan[state.selectedDay].exercises.splice(idx, 1);
+            saveData();
+            render();
+        }
+
+        function updateExercise(idx, field, value) {
+            state.workoutPlan[state.selectedDay].exercises[idx][field] = value;
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+            
+            if (state.view === 'loading') {
+                app.innerHTML = `
+                    <div class="flex items-center justify-center h-screen">
+                        <div class="text-white text-xl">Loading...</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            if (state.view === 'create-profile') {
+                app.innerHTML = `
+                    <div class="min-h-screen flex items-center justify-center p-4">
+                        <div class="bg-gray-800 rounded-lg p-8 max-w-md w-full">
+                            <h1 class="text-3xl font-bold mb-4">Welcome!</h1>
+                            <p class="text-gray-400 mb-6">Enter your name to start tracking your workouts and meals</p>
+                            <input id="profile-name-input" type="text" class="w-full px-3 py-2 mb-4 bg-gray-700 rounded border border-gray-600 focus:border-blue-500 focus:outline-none" placeholder="Your name" onkeypress="if(event.key==='Enter') createProfile()">
+                            <button onclick="createProfile()" class="w-full px-4 py-2 bg-green-600 hover:bg-green-700 rounded">Start Tracking</button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            if (state.view === 'add-exercise') {
+                app.innerHTML = `
+                    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                        <div class="bg-gray-800 rounded-lg p-6 max-w-md w-full">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-xl font-bold">Add Exercise</h3>
+                                <button onclick="state.view='main'; render();" class="text-gray-400 hover:text-white">✕</button>
+                            </div>
+                            <input id="new-exercise-name" type="text" class="w-full px-3 py-2 mb-3 bg-gray-700 rounded border border-gray-600 focus:border-blue-500 focus:outline-none" placeholder="Exercise name">
+                            <input id="new-exercise-sets" type="number" value="3" class="w-full px-3 py-2 mb-3 bg-gray-700 rounded border border-gray-600 focus:border-blue-500 focus:outline-none" placeholder="Sets">
+                            <input id="new-exercise-reps" type="text" value="8-12" class="w-full px-3 py-2 mb-4 bg-gray-700 rounded border border-gray-600 focus:border-blue-500 focus:outline-none" placeholder="Rep range">
+                            <button onclick="addExercise()" class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded">Add</button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Main view
+            const exercises = state.workoutPlan[state.selectedDay].exercises;
+            const dayButtons = Object.keys(state.workoutPlan).map(day => `
+                <button onclick="state.selectedDay='${day}'; render();" class="px-4 py-2 rounded ${state.selectedDay === day ? 'bg-blue-600' : 'bg-gray-800 hover:bg-gray-700'}">
+                    ${state.workoutPlan[day].name}
+                </button>
+            `).join('');
+            
+            const exerciseList = exercises.map((ex, idx) => {
+                const expanded = state.expandedExercise === idx;
+                let setsHtml = '';
+                
+                if (expanded && !state.editMode) {
+                    const currentSets = Array.from({length: ex.sets}, (_, s) => `
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">Set ${s + 1}</label>
+                            <div class="space-y-1">
+                                <input type="number" value="${getWeight(ex.name, s)}" 
+                                    onchange="updateWeight('${ex.name}', ${s}, this.value); saveData();"
+                                    class="w-full px-2 py-2 bg-gray-700 rounded border border-gray-600 focus:border-blue-500 focus:outline-none text-sm" placeholder="lbs">
+                                <input type="number" value="${getReps(ex.name, s)}" 
+                                    onchange="updateReps('${ex.name}', ${s}, this.value); saveData();"
+                                    class="w-full px-2 py-2 bg-gray-700 rounded border border-gray-600 focus:border-green-500 focus:outline-none text-sm" placeholder="reps">
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    let lastWeekHtml = '';
+                    if (state.currentWeek > 1) {
+                        const lastSets = Array.from({length: ex.sets}, (_, s) => {
+                            const lastWeight = getWeight(ex.name, s, state.currentWeek - 1);
+                            const lastReps = getReps(ex.name, s, state.currentWeek - 1);
+                            return `
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1">Set ${s + 1}</label>
+                                    <div class="space-y-1">
+                                        <div class="w-full px-2 py-2 bg-gray-800 rounded border border-gray-700 text-center text-gray-300 text-sm">
+                                            ${lastWeight || '-'}
+                                        </div>
+                                        <div class="w-full px-2 py-2 bg-gray-800 rounded border border-gray-700 text-center text-green-300 text-sm">
+                                            ${lastReps || '-'}
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                        
+                        lastWeekHtml = `
+                            <div class="pt-3 border-t border-gray-700">
+                                <p class="text-sm font-semibold mb-2 text-gray-400">Week ${state.currentWeek - 1} (Last Week)</p>
+                                <div class="grid grid-cols-4 gap-2">${lastSets}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    setsHtml = `
+                        <div class="p-4 pt-0 space-y-3">
+                            <div>
+                                <p class="text-sm font-semibold mb-2 text-blue-400">Week ${state.currentWeek} ${state.currentWeek === state.actualCurrentWeek ? '(Current)' : ''}</p>
+                                <div class="grid grid-cols-4 gap-2">${currentSets}</div>
+                            </div>
+                            ${lastWeekHtml}
+                        </div>
+                    `;
+                }
+                
+                return `
+                    <div class="bg-gray-800 rounded-lg overflow-hidden">
+                        <div class="flex items-center justify-between p-4">
+                            <button onclick="state.expandedExercise = state.expandedExercise === ${idx} ? null : ${idx}; render();" class="flex-1 flex items-center justify-between text-left">
+                                <div>
+                                    ${state.editMode ? `
+                                        <input type="text" value="${ex.name}" onchange="updateExercise(${idx}, 'name', this.value); saveData();" onclick="event.stopPropagation();" class="bg-gray-700 px-2 py-1 rounded text-lg font-semibold mb-1">
+                                    ` : `
+                                        <h3 class="font-semibold text-lg">${ex.name}</h3>
+                                    `}
+                                    ${state.editMode ? `
+                                        <div class="flex gap-2 items-center" onclick="event.stopPropagation();">
+                                            <input type="number" value="${ex.sets}" onchange="updateExercise(${idx}, 'sets', parseInt(this.value)); saveData();" class="bg-gray-700 px-2 py-1 rounded w-16 text-sm">
+                                            <span class="text-sm text-gray-400">×</span>
+                                            <input type="text" value="${ex.reps}" onchange="updateExercise(${idx}, 'reps', this.value); saveData();" class="bg-gray-700 px-2 py-1 rounded w-20 text-sm">
+                                        </div>
+                                    ` : `
+                                        <p class="text-sm text-gray-400">${ex.sets} sets × ${ex.reps} reps</p>
+                                    `}
+                                </div>
+                                <span>${expanded ? '▲' : '▼'}</span>
+                            </button>
+                            ${state.editMode ? `
+                                <button onclick="deleteExercise(${idx})" class="ml-2 p-2 bg-red-600 hover:bg-red-700 rounded">🗑</button>
+                            ` : ''}
+                        </div>
+                        ${setsHtml}
+                    </div>
+                `;
+            }).join('');
+            
+            app.innerHTML = `
+                <div class="min-h-screen p-4">
+                    <div class="max-w-4xl mx-auto">
+                        <div class="mb-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h1 class="text-3xl font-bold">Chris Hemsworth Workout and Nutrition Tracker</h1>
+                                <button onclick="changeProfile()" class="px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded flex items-center gap-2">
+                                    👤 ${state.currentProfile}
+                                </button>
+                            </div>
+                            
+                            <div class="flex items-center gap-4 flex-wrap">
+                                <div class="flex items-center gap-2">
+                                    📅 <span class="text-xl">Week ${state.currentWeek}</span>
+                                    ${state.currentWeek < state.actualCurrentWeek ? '<span class="text-sm text-yellow-400">(Past)</span>' : ''}
+                                </div>
+                                <button onclick="previousWeek()" ${state.currentWeek === 1 ? 'disabled' : ''} class="px-4 py-2 rounded ${state.currentWeek === 1 ? 'bg-gray-700 text-gray-500 cursor-not-allowed' : 'bg-purple-600 hover:bg-purple-700'}">Previous</button>
+                                <button onclick="nextWeek()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded">Next Week</button>
+                                ${state.currentWeek < state.actualCurrentWeek ? `
+                                    <button onclick="jumpToCurrentWeek()" class="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 rounded">Jump to Current</button>
+                                ` : ''}
+                                <button onclick="saveData()" class="px-4 py-2 bg-green-600 hover:bg-green-700 rounded">💾 Save</button>
+                                <button onclick="exportData()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 rounded">📊 Export</button>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2 mb-4 flex-wrap">${dayButtons}</div>
+
+                        <div class="mb-4 flex items-center gap-4">
+                            <button onclick="state.showMeals = !state.showMeals; render();" class="px-4 py-2 rounded flex items-center gap-2 ${state.showMeals ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-700 hover:bg-gray-600'}">
+                                🍽️ ${state.showMeals ? 'Show Workout' : 'Show Meals'}
+                            </button>
+                            ${!state.showMeals ? `
+                            <button onclick="state.editMode = !state.editMode; render();" class="px-4 py-2 rounded flex items-center gap-2 ${state.editMode ? 'bg-orange-600 hover:bg-orange-700' : 'bg-gray-700 hover:bg-gray-600'}">
+                                ✏️ ${state.editMode ? 'Done' : 'Edit'}
+                            </button>
+                            ${state.editMode ? `
+                                <button onclick="state.view='add-exercise'; render();" class="px-4 py-2 bg-green-600 hover:bg-green-700 rounded flex items-center gap-2">➕ Add</button>
+                            ` : ''}
+                            ` : ''}
+                        </div>
+
+                        ${state.showMeals ? `
+                            ${(() => {
+                                const mealPlan = getCurrentMealPlan();
+                                return `
+                                    <div class="bg-gray-800 rounded-lg p-6 mb-6">
+                                        <h2 class="text-2xl font-bold mb-4 text-green-400">${mealPlan.name}</h2>
+                                        <p class="text-sm text-gray-400 mb-6">For ${state.workoutPlan[state.selectedDay].name}</p>
+                                        
+                                        <!-- Pre-Meal 1 -->
+                                        <div class="mb-6 bg-gray-900 p-4 rounded">
+                                            <h3 class="font-semibold text-lg mb-3 text-blue-400">PRE-MEAL 1</h3>
+                                            <ul class="space-y-2">
+                                                ${mealPlan.preMeal1.map(item => `<li class="text-gray-300">• ${item}</li>`).join('')}
+                                            </ul>
+                                        </div>
+
+                                        <!-- Post-Meal 1 Supplements -->
+                                        <div class="mb-6 bg-gray-900 p-4 rounded">
+                                            <h3 class="font-semibold text-lg mb-3 text-purple-400">POST-MEAL 1 Supplements</h3>
+                                            <ul class="space-y-2">
+                                                ${mealPlan.postMeal1.map(item => `<li class="text-gray-300">• ${item}</li>`).join('')}
+                                            </ul>
+                                        </div>
+
+                                        <!-- Meals -->
+                                        ${mealPlan.meals.map(meal => `
+                                            <div class="mb-6 bg-gray-900 p-4 rounded">
+                                                <h3 class="font-semibold text-lg mb-3 text-yellow-400">${meal.name.toUpperCase()}</h3>
+                                                <ul class="space-y-2">
+                                                    ${meal.items.map(item => `<li class="text-gray-300">• ${item}</li>`).join('')}
+                                                </ul>
+                                            </div>
+                                        `).join('')}
+
+                                        <!-- Before Bed -->
+                                        <div class="bg-gray-900 p-4 rounded">
+                                            <h3 class="font-semibold text-lg mb-3 text-indigo-400">BEFORE BED</h3>
+                                            <ul class="space-y-2">
+                                                ${mealPlan.beforeBed.map(item => `<li class="text-gray-300">• ${item}</li>`).join('')}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                `;
+                            })()}
+                        ` : `
+                        <div class="space-y-4">${exerciseList}</div>
+                        `}
+
+                        <div class="mt-8 p-4 bg-gray-800 rounded-lg">
+                            <h3 class="font-semibold mb-2">Tips:</h3>
+                            <ul class="text-sm text-gray-400 space-y-1">
+                                <li>• Add reps when you hit top of range</li>
+                                <li>• Add weight when all sets hit top range</li>
+                                <li>• Save after workouts</li>
+                                <li>• 2 min rest between sets</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        init();
+    </script>
+</body>
+</html>
